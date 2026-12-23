@@ -40,7 +40,7 @@ Don't want one?
 
 🌸 CLOUD
 
-In Claude Code cloud sessions, [`session-start.sh`](.claude/hooks/session-start.sh) sets everything up for you: uv, dependencies, pre-commit hooks, and the plugins above, on or off as in `settings.json`.
+In Claude Code cloud sessions, [`session-start.sh`](.claude/hooks/session-start.sh) sets everything up for you: uv, dependencies, pre-commit hooks, and the plugins enabled in `settings.json`.
 
 ## Usage
 

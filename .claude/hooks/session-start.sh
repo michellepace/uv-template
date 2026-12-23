@@ -1,41 +1,26 @@
 #!/bin/bash
 set -euo pipefail
 [ "${CLAUDE_CODE_REMOTE:-}" = "true" ] || exit 0
-# Claude reads a hook's stdout, not its stderr: send it warnings only
+
+# Claude only sees stdout, and only on exit 0
 exec 3>&1 1>&2
 warn() { echo "⚠️ $*" >&3; }
-trap 'warn "session-start.sh stopped early at line $LINENO; cloud setup is incomplete"' ERR
+trap 'warn "session-start.sh stopped early at line $LINENO; cloud setup is incomplete"; exit 0' ERR
 cd "$CLAUDE_PROJECT_DIR"
 
-# Cloud's uv can't self-update: reinstall over it, so PATH can't find the old one
-uv_floor=$(sed -nE 's/^required-version *= *">= *([0-9.]+)".*/\1/p' pyproject.toml)
-uv_now=$(uv --version | awk '{print $2}')
-if [ -n "$uv_floor" ] && [ "$(printf '%s\n' "$uv_floor" "$uv_now" | sort -V | head -1)" != "$uv_floor" ]; then
-  uv_dir=$(dirname "$(command -v uv)")
-  curl -LsSf "https://github.com/astral-sh/uv/releases/download/$uv_floor/uv-installer.sh" \
-    | UV_INSTALL_DIR="$uv_dir" UV_NO_MODIFY_PATH=1 sh \
-    || warn "uv $uv_floor not installed; using $uv_now"
-fi
+# Cloud's uv may be too old, and can't self-update
+uv sync \
+  || { uv tool install --force uv && hash -r && uv sync; } \
+  || warn "uv sync failed: dependencies are missing"
+uv run pre-commit install || warn "pre-commit install failed: git hooks are missing"
 
-{ uv sync && uv run pre-commit install; } || warn "uv sync or pre-commit install failed"
-
-# Cloud doesn't install the repo's plugins
+# Cloud ignores settings.json plugins
 settings=.claude/settings.json
-installed=$(claude plugin list --json | jq -c 'map(select(.scope == "project") | .id)')
-missing=$(jq -r --argjson installed "$installed" \
-  '.enabledPlugins // {} | to_entries[]
-   | select(.key | IN($installed[]) | not) | "\(.key) \(.value)"' "$settings")
-[ -n "$missing" ] || exit 0
-
-jq -r '.extraKnownMarketplaces // {} | .[].source | select(.source == "github") | .repo' "$settings" \
+jq -r '.extraKnownMarketplaces // {} | .[].source.repo' "$settings" \
   | while read -r repo; do
     claude plugin marketplace add "$repo" --scope project || warn "marketplace not added: $repo"
   done
-# Install false ones too, so they're ready to enable; install writes true, so re-disable them
-while read -r plugin enabled; do
-  if ! claude plugin install "$plugin" --scope project; then
-    warn "plugin not installed: $plugin"
-  elif [ "$enabled" != true ]; then
-    claude plugin disable "$plugin" --scope project || warn "plugin not disabled: $plugin"
-  fi
-done <<< "$missing"
+jq -r '.enabledPlugins // {} | to_entries[] | select(.value == true) | .key' "$settings" \
+  | while read -r plugin; do
+    claude plugin install "$plugin" --scope project || warn "plugin not installed: $plugin"
+  done
