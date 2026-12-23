@@ -19,7 +19,6 @@ Tooled up for deterministic feedback and a wonderful workflow.
 
 - [`pyright-lsp@claude-plugins-official`](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/pyright-lsp) — Claude sees pyright errors as it edits (local only), see [`pyproject.toml`](pyproject.toml)
 - [`mattpocock-skills@claude-plugins-official`](https://github.com/mattpocock/skills) — Full workflows `grilling`, `tdd`, `to-spec` (disabled)
-- [`alwayson-misc@my-claude-marketplace`](https://github.com/michellepace/my-claude-marketplace/tree/main/plugins/alwayson-misc) — My own, skills like: `manage-plugins`, `grill-me`
 - [`git-utils@my-claude-marketplace`](https://github.com/michellepace/my-claude-marketplace/tree/main/plugins/git-utils) — My own, skills like `gg-commit`, `gg-land-branch`
 
 Install the ones you want — installing also enables it in [`.claude/settings.json`](.claude/settings.json):
@@ -27,7 +26,6 @@ Install the ones you want — installing also enables it in [`.claude/settings.j
 ```shell
 claude plugin install pyright-lsp@claude-plugins-official --scope project
 claude plugin install mattpocock-skills@claude-plugins-official --scope project
-claude plugin install alwayson-misc@my-claude-marketplace --scope project
 claude plugin install git-utils@my-claude-marketplace --scope project
 ```
 
